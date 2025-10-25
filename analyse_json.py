@@ -1,6 +1,7 @@
 import json
 from collections import defaultdict, Counter
 from typing import Any, Dict, Set, Tuple
+from pathlib import Path
 import sys
 
 def analyze_json_structure(file_path):
@@ -255,9 +256,22 @@ def print_sql_recommendations(stats):
     print("🗄️  SCHÉMA SQL SUPABASE RECOMMANDÉ")
     print("=" * 120)
     
+    field_types = stats['fields']
+    field_presence = stats['presence']
+    total_lines = stats['total']
+    array_fields = stats['arrays']
+    array_nested_fields = stats['array_nested']
+    
+    sql_lines = []
+    sql_lines.append("-- ================================")
+    sql_lines.append("-- Schéma SQL Supabase Dofus")
+    sql_lines.append("-- ================================\n")
+    
     print("\n📝 SQL - TABLE PRINCIPALE:\n")
     print("CREATE TABLE monsters (")
+    sql_lines.append("CREATE TABLE monsters (")
     print("  id BIGSERIAL PRIMARY KEY,")
+    sql_lines.append("  id BIGSERIAL PRIMARY KEY,")
     
     # Collecter les champs root (pas imbriqués ni tableaux)
     root_fields = sorted({k for k in field_types.keys() if '.' not in k and k not in array_fields})
@@ -273,11 +287,16 @@ def print_sql_recommendations(stats):
         
         # Formater le commentaire
         presence_comment = f"  -- {presence_rate:.1f}% present" if presence_rate < 100 else ""
-        print(f"  {field} {sql_type}{null_str}{presence_comment}")
+        line = f"  {field} {sql_type}{null_str}{presence_comment}"
+        print(line)
+        sql_lines.append(line)
     
     print("  created_at TIMESTAMP DEFAULT NOW(),")
+    sql_lines.append("  created_at TIMESTAMP DEFAULT NOW(),")
     print("  updated_at TIMESTAMP DEFAULT NOW()")
+    sql_lines.append("  updated_at TIMESTAMP DEFAULT NOW()")
     print(");\n")
+    sql_lines.append(");\n")
     
     # Tables pour les tableaux
     if array_nested_fields:
@@ -287,9 +306,13 @@ def print_sql_recommendations(stats):
             table_name = f"monster_{safe_name}"
             
             print(f"\n-- Table pour le tableau: {array_field}")
+            sql_lines.append(f"\n-- Table pour le tableau: {array_field}")
             print(f"CREATE TABLE {table_name} (")
+            sql_lines.append(f"CREATE TABLE {table_name} (")
             print(f"  id BIGSERIAL PRIMARY KEY,")
+            sql_lines.append(f"  id BIGSERIAL PRIMARY KEY,")
             print(f"  monster_id BIGINT NOT NULL REFERENCES monsters(id) ON DELETE CASCADE,")
+            sql_lines.append(f"  monster_id BIGINT NOT NULL REFERENCES monsters(id) ON DELETE CASCADE,")
             
             nested_data = array_nested_fields[array_field]
             fields_list = sorted(nested_data.keys())
@@ -297,19 +320,33 @@ def print_sql_recommendations(stats):
                 types = dict(nested_data[nested_field])
                 sql_type = get_sql_type(types, 0)
                 is_last = (j == len(fields_list) - 1)
-                print(f"  {nested_field} {sql_type}{',' if not is_last else ','}")
+                line = f"  {nested_field} {sql_type}{',' if not is_last else ','}"
+                print(line)
+                sql_lines.append(line)
             
             print(f"  created_at TIMESTAMP DEFAULT NOW()")
+            sql_lines.append(f"  created_at TIMESTAMP DEFAULT NOW()")
             print(f");\n")
+            sql_lines.append(f");\n")
     
     # Index recommandés
     if array_nested_fields:
         print("\n-- INDEX RECOMMANDÉS")
+        sql_lines.append("\n-- INDEX RECOMMANDÉS")
         for array_field in sorted(array_nested_fields.keys()):
             safe_name = array_field.replace('.', '_').replace('Array', '').strip('_').lower()
             table_name = f"monster_{safe_name}"
-            print(f"CREATE INDEX idx_{table_name}_monster_id ON {table_name}(monster_id);")
+            line = f"CREATE INDEX idx_{table_name}_monster_id ON {table_name}(monster_id);"
+            print(line)
+            sql_lines.append(line)
         print()
+    
+    # Exporter dans un fichier
+    sql_file = Path("supabase_schema.sql")
+    with open(sql_file, 'w', encoding='utf-8') as f:
+        f.write("\n".join(sql_lines))
+    
+    print(f"\n✅ Schéma SQL exporté dans: {sql_file}\n")
 
 def print_import_guide(stats):
     """Affiche un guide d'import"""

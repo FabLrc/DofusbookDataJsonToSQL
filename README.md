@@ -1,12 +1,12 @@
 # 🗄️ Analyseur JSON pour Supabase - Dofus Monsters Database
 
-Projet complet pour analyser votre fichier JSON Dofus monsters (4,915 monstres) et le préparer pour un import dans Supabase.
+Scripts python pour analyser un fichier JSON contenant les monstres Dofus (4,915 monstres) et le préparer pour un import dans Supabase.
 
 ## 📋 Contenu du projet
 
 ```
 .
-├── analyse_json.py          # ✨ Analyseur principal
+├── analyse_json.py             # ✨ Analyseur principal
 ├── export_to_supabase.py       # 📤 Exportateur de données vers CSV
 ├── README.md                   # 📖 Ce fichier
 └── supabase_export/            # 📁 Répertoire généré (fichiers CSV d'export)
